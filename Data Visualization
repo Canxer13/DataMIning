@@ -1,0 +1,186 @@
+
+# Cell 1: Setup, Instalasi & Memuat Data
+# =========================================
+
+# Impor library yang dibutuhkan
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+from google.colab import drive
+
+print("### Cell 1: Setup & Memuat Data ###")
+
+# Install library openpyxl untuk membaca file .xlsx
+!pip install openpyxl -q
+print("\nLibrary yang dibutuhkan telah siap.")
+
+# Lakukan mounting (menghubungkan) Google Drive
+drive.mount('/content/drive')
+print("\nGoogle Drive berhasil terhubung.")
+
+# Tentukan path (lokasi) file Anda di Google Drive
+# PENTING: Ubah path ini jika lokasi file Anda berbeda.
+file_path = '/content/drive/My Drive/Data visual 2318091/cleaned_HR_data.xlsx'
+print(f"\Mencoba memuat file dari: {file_path}")
+
+try:
+    # Muat file Excel ke dalam DataFrame
+    df = pd.read_excel(file_path)
+    print("File cleaned_HR_data.xlsx berhasil dimuat.")
+except FileNotFoundError:
+    print(f"\nERROR: File tidak ditemukan di '{file_path}'.")
+    print("Pastikan file tersebut ada di Google Drive Anda.")
+except Exception as e:
+    print(f"\nTerjadi error saat memuat file: {e}")
+
+print("-" * 50)
+
+
+# Cell 2: Visualisasi 1 - Jumlah Karyawan per Departemen
+# ========================================================
+print("\n### Cell 2: Membuat Grafik Jumlah Karyawan per Departemen ###")
+
+# Atur style visualisasi
+sns.set_style("whitegrid")
+
+# Buat figure dan axes untuk plot
+plt.figure(figsize=(10, 6))
+
+# Hitung jumlah karyawan per departemen dan urutkan
+department_counts = df['Department'].value_counts().sort_values(ascending=False)
+
+# PERBAIKAN: Buat bar chart vertikal
+ax = department_counts.plot(kind='bar', color='skyblue')
+
+# Kustomisasi Grafik
+plt.title('Jumlah Karyawan per Departemen', fontsize=16)
+plt.xlabel('Departemen', fontsize=12)
+plt.ylabel('Jumlah Karyawan', fontsize=12)
+plt.xticks(rotation=45, ha='right') # Rotasi label agar tidak tumpang tindih
+
+# Tambahkan label data pada setiap batang
+for i in ax.patches:
+    ax.text(i.get_x() + i.get_width()/2., i.get_height() + 0.2, \
+            str(int(i.get_height())), ha='center', va='bottom')
+
+plt.tight_layout()
+plt.show()
+print("-" * 50)
+
+
+# Cell 3: Visualisasi 2 - Distribusi Gender Karyawan
+# ====================================================
+print("\n### Cell 3: Membuat Grafik Distribusi Gender Karyawan ###")
+
+# Hitung jumlah untuk setiap gender
+gender_counts = df['Gender'].value_counts()
+
+# Buat pie chart
+plt.figure(figsize=(8, 8))
+plt.pie(gender_counts, labels=gender_counts.index, autopct='%1.1f%%', startangle=140, colors=['#ff9999','#66b3ff','#99ff99'])
+
+# Kustomisasi Grafik
+plt.title('Distribusi Gender Karyawan', fontsize=16)
+plt.ylabel('') # Hapus label y
+plt.axis('equal')  # Pastikan pie chart berbentuk lingkaran sempurna
+
+plt.show()
+print("-" * 50)
+
+
+# Cell 4: Visualisasi 3 - Kurva Kepadatan Usia Karyawan
+# ==================================================
+print("\n### Cell 4: Membuat Grafik Kurva Kepadatan Usia Karyawan ###")
+
+# Buat KDE Plot (Kernel Density Estimate)
+plt.figure(figsize=(10, 6))
+# PERBAIKAN: Mengganti histogram dengan KDE plot untuk menampilkan garis distribusi
+sns.kdeplot(data=df, x='Age', fill=True, color='teal')
+
+# Kustomisasi Grafik
+plt.title('Kurva Kepadatan Usia Karyawan', fontsize=16)
+plt.xlabel('Usia', fontsize=12)
+plt.ylabel('Kepadatan Distribusi', fontsize=12)
+
+plt.show()
+print("-" * 50)
+
+
+# Cell 5: Visualisasi 4 - Median Gaji per Posisi Jabatan
+# ==========================================================
+print("\n### Cell 5: Membuat Grafik Median Gaji per Posisi Jabatan ###")
+
+# PERBAIKAN: Mengganti Box Plot dengan Bar Chart Median Gaji agar lebih jelas.
+# Bar chart horizontal lebih efektif untuk label posisi yang panjang.
+
+# Hitung median gaji per posisi dan urutkan dari yang terendah ke tertinggi
+median_salary_position = df.groupby('Position')['Salary'].median().sort_values(ascending=True)
+
+# Buat bar chart horizontal
+plt.figure(figsize=(12, 8))
+ax = sns.barplot(x=median_salary_position.values, y=median_salary_position.index, palette='viridis', orient='h')
+
+# Kustomisasi Grafik
+plt.title('Median Gaji per Posisi Jabatan', fontsize=16)
+plt.xlabel('Median Gaji (IDR)', fontsize=12)
+plt.ylabel('Posisi Jabatan', fontsize=12)
+
+# Format label sumbu X sebagai mata uang
+current_values = plt.gca().get_xticks()
+plt.gca().set_xticklabels(['Rp {:,.0f}'.format(x) for x in current_values])
+
+# Tambahkan label data di samping setiap batang untuk kejelasan
+for i in ax.patches:
+    width = i.get_width()
+    label_text = f'Rp {width:,.0f}'
+    ax.text(width + 1000, i.get_y() + i.get_height() / 2, label_text, va='center')
+
+plt.tight_layout()
+plt.show()
+print("-" * 50)
+
+
+# Cell 6: Visualisasi 5 - Ringkasan Poin Kunci
+# ==========================================================
+print("\n### Cell 6: Membuat Visualisasi Ringkasan Poin Kunci ###")
+
+# Hitung nilai-nilai kunci
+max_salary = df['Salary'].max()
+max_age = df['Age'].max()
+top_department = df['Department'].mode()[0]
+top_department_count = df['Department'].value_counts().max()
+top_position = df['Position'].mode()[0]
+top_position_count = df['Position'].value_counts().max()
+
+# Siapkan figure untuk visualisasi bergaya kartu KPI
+fig, axs = plt.subplots(2, 2, figsize=(10, 6))
+fig.patch.set_facecolor('#f5f5f5') # Warna latar belakang figure
+
+# Matikan sumbu untuk semua subplot
+for ax in axs.flat:
+    ax.axis('off')
+
+# Visualisasi Gaji Tertinggi
+axs[0, 0].text(0.5, 0.6, f'Rp {max_salary:,.0f}', ha='center', va='center', fontsize=28, color='green', weight='bold')
+axs[0, 0].text(0.5, 0.3, 'Gaji Tertinggi', ha='center', va='center', fontsize=15)
+
+# Visualisasi Usia Tertua
+axs[0, 1].text(0.5, 0.6, f'{max_age} Tahun', ha='center', va='center', fontsize=28, color='darkblue', weight='bold')
+axs[0, 1].text(0.5, 0.3, 'Usia Tertua', ha='center', va='center', fontsize=15)
+
+# Visualisasi Departemen Terbesar
+axs[1, 0].text(0.5, 0.6, top_department, ha='center', va='center', fontsize=24, color='purple', weight='bold')
+axs[1, 0].text(0.5, 0.3, f'Departemen Terbesar\n({top_department_count} karyawan)', ha='center', va='center', fontsize=15)
+
+# Visualisasi Posisi Paling Umum
+axs[1, 1].text(0.5, 0.6, top_position, ha='center', va='center', fontsize=24, color='darkorange', weight='bold')
+axs[1, 1].text(0.5, 0.3, f'Posisi Paling Umum\n({top_position_count} karyawan)', ha='center', va='center', fontsize=15)
+
+
+# Atur judul utama
+fig.suptitle('Ringkasan Poin Kunci Karyawan', fontsize=20, weight='bold')
+
+plt.tight_layout(rect=[0, 0, 1, 0.93])
+plt.show()
+print("-" * 50)
+
